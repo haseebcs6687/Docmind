@@ -103,6 +103,8 @@ def main() -> None:
         kept = {item["id"]: item for item in previous["results"] if item["outcome"] != "ERROR"}
 
     pending = [item for item in questions if item["id"] not in kept]
+    if not pending:
+        sys.exit("No question ended in an API error; the recorded results are unchanged.")
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as index_dir:
         # A throwaway store loaded from the committed index, so no local uploads can leak into the run.

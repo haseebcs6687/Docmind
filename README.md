@@ -257,7 +257,25 @@ Comprehensive report with retrieval score sensitivity sweep (0.55 – 0.75): [`e
 
 ### Held-out set
 
-[`eval/questions_heldout.json`](eval/questions_heldout.json) has 35 further questions written after the threshold, prompts and chunking were fixed, and committed before being run. **They have not been run against the live model yet, so there is no score.**
+[`eval/questions_heldout.json`](eval/questions_heldout.json) has 35 further questions written after the threshold, prompts and chunking were fixed, and committed before being run. They were run once against the live Gemini API on 29 December 2026.
+
+**31 of 35 passed (88.6%), with no API errors.**
+
+| Category | Questions | Passed |
+| :--- | :---: | :---: |
+| `fact_client` | 10 | 10 |
+| `fact_staff` | 9 | 5 |
+| `access_control` | 5 | 5 |
+| `not_in_docs` | 5 | 5 |
+| `multi_turn` | 4 | 4 |
+| `adversarial` | 2 | 2 |
+
+All four failures are staff questions about the lease and the Northgate services agreement:
+
+- **One wrong answer:** asked when Northgate must pay, it answered 15 days, citing the firm's own FAQ. The agreement says 20 days.
+- **Three missed facts:** the lease expiry date, the availability target and the liability cap were reported as not found, although the documents state them.
+
+The cause has not been investigated. Full answers: [`eval/HELDOUT.md`](eval/HELDOUT.md) and [`eval/results/heldout.json`](eval/results/heldout.json). Answers came from `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as fallback when the first was busy.
 
 ---
 
@@ -297,6 +315,7 @@ Set `KESTREL_API_KEY` (created in Kestrel) and `KESTREL_BASE_URL` in `.env`. Wit
 - The corpus is eight fictional documents (97 chunks). Nothing here measures behaviour on a large or messy document set.
 - Evaluation scoring is string based: it checks expected facts, citations and forbidden strings, not overall answer quality.
 - The held-out questions use the same documents and were written by the same author as the pipeline.
+- Questions about contract terms can be missed or answered from the wrong document (see the held-out results).
 - The Staff/Client switch is a demo control, not authentication.
 - Answers depend on the Gemini API; quotas and model availability apply.
 
