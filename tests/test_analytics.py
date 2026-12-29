@@ -41,6 +41,10 @@ from src.analytics import (
 from src.rag import RagResponse
 
 
+# Events in some tests carry a fixed date, so retention must not purge them as the clock moves on.
+KEEP_FIXED_DATES = 365 * 100
+
+
 # ---------------------------------------------------------------------------
 # 1. PII Redaction Tests
 # ---------------------------------------------------------------------------
@@ -216,7 +220,7 @@ def test_concurrent_multithreaded_writes(tmp_path):
 
 def test_analytics_summary_metrics(tmp_path):
     db_file = tmp_path / "test_metrics.db"
-    store = AnalyticsStore(db_path=str(db_file))
+    store = AnalyticsStore(db_path=str(db_file), retention_days=KEEP_FIXED_DATES)
 
     now = datetime(2026, 11, 24, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -308,7 +312,7 @@ def test_purge_by_age_and_max_events(tmp_path):
 
 def test_gap_clustering_exact_and_cosine(tmp_path):
     db_file = tmp_path / "test_gaps.db"
-    store = AnalyticsStore(db_path=str(db_file))
+    store = AnalyticsStore(db_path=str(db_file), retention_days=KEEP_FIXED_DATES)
     now = datetime(2026, 11, 24, 12, 0, 0, tzinfo=timezone.utc)
     ts = now.isoformat()
 

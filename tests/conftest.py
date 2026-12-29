@@ -1,7 +1,20 @@
 """Pytest configuration and global fixtures for offline testing."""
 
+import os
 import socket
 import pytest
+
+# src.config reads these at import time, and load_dotenv() does not override what is already set.
+# Giving them here makes the suite behave the same on a fresh clone and on a machine with a .env.
+for _name, _value in {
+    "GEMINI_API_KEY": "offline-test-key",
+    "GEMINI_MODEL": "gemini-3.5-flash-lite",
+    "GEMINI_FALLBACK_MODEL": "gemini-3.1-flash-lite",
+    "GEMINI_EMBED_MODEL": "gemini-embedding-001",  # must match data/demo_index
+    "DEMO_MODE": "false",
+    "KESTREL_API_KEY": "",
+}.items():
+    os.environ.setdefault(_name, _value)
 
 _real_connect = socket.socket.connect
 
