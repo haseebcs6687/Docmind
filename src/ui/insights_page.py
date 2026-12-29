@@ -58,7 +58,7 @@ def render_insights_page(role: str = "Staff") -> None:
             st.info(f"ℹ️ {limit_notice}")
 
     # Filter Bar
-    col_period, col_aud, _ = st.columns([2, 2, 4])
+    col_period, col_aud = st.columns(2)
     with col_period:
         period_choice = st.segmented_control(
             "Time Period",

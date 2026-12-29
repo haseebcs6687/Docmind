@@ -26,7 +26,7 @@ st.set_page_config(
     page_title="DocMind",
     page_icon="⚖️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 # Inject custom dashboard styles once globally
