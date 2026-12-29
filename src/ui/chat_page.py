@@ -201,7 +201,7 @@ def render_chat_page(documents_page: Optional[Any] = None, role: str = "Staff") 
     messages = init_messages()
 
     # Populated store state: Page header with role chip, Export Memo, & Clear Conversation
-    col_title, col_memo, col_action = st.columns([4, 1.5, 1.5])
+    col_title, col_memo, col_action = st.columns([3, 2, 2])
     with col_title:
         st.markdown(
             page_header(

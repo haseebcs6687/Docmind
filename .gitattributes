@@ -1,0 +1,9 @@
+# data/demo_index records a SHA-256 of every sample document, so their bytes must not change on checkout.
+* text=auto eol=lf
+
+*.pdf binary
+*.docx binary
+*.npz binary
+
+# The index was built from the CRLF version of this file; keep those exact bytes.
+data/sample_docs/Client_FAQ.txt -text

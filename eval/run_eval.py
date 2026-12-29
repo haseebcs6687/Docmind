@@ -171,6 +171,52 @@ def get_analytics_row_count(db_path: Path) -> int:
         return 0
 
 
+def ask_item(item: Dict[str, Any], store: VectorStore) -> Dict[str, Any]:
+    """Ask one benchmark question in a fresh, uncached session, retrying once on an error."""
+
+    def _execute_turn() -> Dict[str, Any]:
+        # Always use fresh ChatSession per question, with analytics disabled and cache bypassed
+        session = ChatSession(
+            access_mode=item["audience"],
+            analytics=None,  # STRICTLY DISABLED
+            store=store,
+            cooldown_seconds=0.0,
+        )
+        priors = item.get("prior_turns", [])
+        history_turns = item.get("history", [])
+        # If prior turns are specified, ask them live to build real multi-turn conversation
+        if priors:
+            for pt in priors:
+                session.ask(pt, skip_cache=True)
+                time.sleep(2.0)
+        else:
+            # Rehydrate history if present
+            for i in range(0, len(history_turns) - 1, 2):
+                session.history.append((history_turns[i]["content"], history_turns[i + 1]["content"]))
+
+        resp = session.ask(item["question"], skip_cache=True)
+        return {
+            "answer": resp.answer,
+            "found": resp.found,
+            "sources": [s for s in resp.sources],
+            "top_score": resp.top_score,
+            "top_source": resp.top_source,
+            "latency_ms": resp.latency_ms,
+            "model_used": resp.model_used,
+        }
+
+    # Execute question with single retry on transient error
+    for attempt in (1, 2):
+        try:
+            return _execute_turn()
+        except Exception as exc:
+            if attempt == 1:
+                logger.warning("Attempt 1 failed with error: %s. Pausing 10s and retrying once...", exc)
+                time.sleep(10.0)
+            else:
+                return {"error": str(exc), "answer": f"ERROR: {exc}", "found": False}
+
+
 def generate_threshold_sweep_table(
     scored_items: List[Dict[str, Any]],
     start_th: float = 0.55,
@@ -248,62 +294,11 @@ def run_benchmark(
         qid = item["id"]
         cat = item["category"]
         aud = item["audience"]
-        history_turns = item.get("history", [])
         question_text = item["question"]
-        prior_turns = item.get("prior_turns", [])
 
         print(f"[{idx:2d}/{len(questions):2d}] {qid:<15} ({cat:<14}, {aud:<6}): '{question_text[:40]}...' ", end="", flush=True)
 
-        def _execute_turn(q_to_ask: str, history_pairs: List[Tuple[str, str]], priors: List[str]) -> Dict[str, Any]:
-            # Always use fresh ChatSession per question, with analytics disabled and cache bypassed
-            session = ChatSession(
-                access_mode=aud,
-                analytics=None,  # STRICTLY DISABLED
-                store=store,
-                cooldown_seconds=0.0,
-            )
-            # If prior turns are specified, ask them live to build real multi-turn conversation
-            if priors:
-                for pt in priors:
-                    session.ask(pt, skip_cache=True)
-                    time.sleep(2.0)
-            elif history_pairs:
-                # Rehydrate history if present
-                for user_msg, asst_msg in history_pairs:
-                    session.history.append((user_msg, asst_msg))
-
-            resp = session.ask(q_to_ask, skip_cache=True)
-            return {
-                "answer": resp.answer,
-                "found": resp.found,
-                "sources": [s for s in resp.sources],
-                "top_score": resp.top_score,
-                "top_source": resp.top_source,
-                "latency_ms": resp.latency_ms,
-                "model_used": resp.model_used,
-            }
-
-        # Format history tuples
-        hist_pairs: List[Tuple[str, str]] = []
-        for i in range(0, len(history_turns), 2):
-            if i + 1 < len(history_turns):
-                hist_pairs.append((history_turns[i]["content"], history_turns[i + 1]["content"]))
-
-        # Execute question with single retry on transient error
-        attempt = 1
-        raw_res: Dict[str, Any] = {}
-        while attempt <= 2:
-            try:
-                raw_res = _execute_turn(question_text, hist_pairs, prior_turns)
-                break
-            except Exception as exc:
-                if attempt == 1:
-                    logger.warning("Attempt 1 failed with error: %s. Pausing 10s and retrying once...", exc)
-                    time.sleep(10.0)
-                    attempt += 1
-                else:
-                    raw_res = {"error": str(exc), "answer": f"ERROR: {exc}", "found": False}
-                    break
+        raw_res = ask_item(item, store)
 
         scored = score_item(item, raw_res)
         scored_items.append(scored)
