@@ -252,6 +252,23 @@ Non-loopback socket network connections are automatically blocked during testing
 
 ---
 
+## Telemetry (Optional)
+
+DocMind can report each Gemini call to [Kestrel AI Control Center](https://github.com/haseebcs6687/Kestrel-): model, input and output tokens, latency, status and error class. Prompt, document and answer text are never sent.
+
+```bash
+pip install -r requirements-telemetry.txt
+```
+
+Set `KESTREL_API_KEY` (created in Kestrel) and `KESTREL_BASE_URL` in `.env`. With no key, nothing changes.
+
+- Every attempt is one event, so retries and model failovers are visible.
+- Output tokens include Gemini thinking tokens.
+- The Gemini API returns no token count for embeddings, so those are estimated (about 4 characters per token) and marked `estimated`.
+- Checked with offline tests and a local run of the RAG pipeline against a stand-in Gemini endpoint. Not yet run against the live Gemini API.
+
+---
+
 ## Disclaimer
 
 DocMind contains demo data for the fictional law firm **Sterling & Rauf Law Associates**. It is intended solely for technical demonstration and educational purposes and does not constitute real legal advice.

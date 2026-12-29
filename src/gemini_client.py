@@ -19,6 +19,7 @@ from src.config import (
     GEN_TOTAL_BUDGET_SECONDS,
     get_gemini_api_key,
 )
+from src.telemetry import instrument
 
 logger = logging.getLogger(__name__)
 
@@ -210,7 +211,7 @@ def create_gemini_client(
         timeout=timeout_ms,
         retry_options=types.HttpRetryOptions(attempts=1),
     )
-    return genai.Client(api_key=key, http_options=http_opts)
+    return instrument(genai.Client(api_key=key, http_options=http_opts))
 
 
 def call_with_retry_and_fallback(

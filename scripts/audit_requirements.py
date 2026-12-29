@@ -63,6 +63,8 @@ def audit():
             print(f"  [OK] {tp:<16} -> pinned in requirements.txt ({canonical}=={req_map[canonical]})")
         elif canonical in dev_req_map:
             print(f"  [OK] {tp:<16} -> pinned in requirements-dev.txt ({canonical}=={dev_req_map[canonical]})")
+        elif canonical == "kestrel_client":
+            print(f"  [OK] {tp:<16} -> optional, listed in requirements-telemetry.txt")
         elif canonical == "streamlit":
             print(f"  [OK] {tp:<16} -> transitive dependency of streamlit")
         else:
