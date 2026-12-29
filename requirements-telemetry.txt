@@ -1,0 +1,2 @@
+# Optional: send token, latency and error metadata to Kestrel AI Control Center.
+kestrel-client @ git+https://github.com/haseebcs6687/Kestrel-.git@8e62a29c99460d3ffa5f46a1ad3e6771891eaae0#subdirectory=sdk/python
