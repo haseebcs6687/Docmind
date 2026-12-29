@@ -1,17 +1,29 @@
 # DocMind
 
-A RAG "Chat With Your Documents" knowledge agent for legal workflows with strict source citations and zero hallucination.
+[![CI](https://github.com/haseebcs6687/Docmind/actions/workflows/ci.yml/badge.svg)](https://github.com/haseebcs6687/Docmind/actions/workflows/ci.yml)
 
-DocMind is configured with a fictional law firm demo dataset (**Sterling & Rauf Law Associates**, Lahore, Pakistan). Staff and clients can query legal documents (fee schedules, brochures, SOPs, policies, engagement letters, FAQs, and commercial contracts) and receive precise answers citing exact files and pages. If a topic is not in the documents, DocMind clearly states it cannot find the answer rather than hallucinating.
+A RAG "Chat With Your Documents" knowledge agent for legal workflows that cites its sources and says so when the documents do not cover a question.
+
+DocMind is configured with a fictional law firm demo dataset (**Sterling & Rauf Law Associates**, Lahore, Pakistan). Staff and clients can query legal documents (fee schedules, brochures, SOPs, policies, engagement letters, FAQs, and commercial contracts) and receive answers citing files and pages. If a topic is not in the documents, DocMind is built to answer that it could not find it.
 
 ---
 
-## Live Demo
+## Screenshots
 
-🚀 **Interactive Demo**: [https://huggingface.co/spaces/user/docmind](https://huggingface.co/spaces/user/docmind) *(Hosted on Hugging Face Spaces)*
+Taken from the app running locally in demo mode. The activity on the insights page is seeded demo data, not real usage.
+
+| Chat | Documents |
+| :---: | :---: |
+| ![Chat page with suggested questions](docs/screenshots/desktop-chat.png) | ![Indexed sample documents](docs/screenshots/desktop-documents.png) |
+| **Contract analyzer** | **Knowledge insights** |
+| ![Contract analyzer](docs/screenshots/desktop-contracts.png) | ![Insights dashboard with seeded demo activity](docs/screenshots/desktop-insights.png) |
+
+<img src="docs/screenshots/mobile-chat.png" alt="Chat page on a 390px wide screen" width="260">
+
+There is no hosted demo. [`docs/DEPLOY.md`](docs/DEPLOY.md) describes deploying to Hugging Face Spaces.
 
 > [!NOTE]
-> **Data Privacy Notice**: This public demonstration utilizes Google Gemini API's free/unpaid service tier. Under Google's Terms of Service for unpaid developer services, submitted prompt contents may be reviewed and used to train Google products and services. Do **not** upload real confidential client files, sensitive contracts, or personally identifiable data. For private, production-grade law firm operations, configure a paid enterprise Gemini API tier where data logging is disabled.
+> **Data privacy**: on the unpaid tier of the Gemini API, Google's terms allow submitted content to be reviewed and used to improve its products. Do **not** upload real client files, contracts or personal data with a free-tier key.
 
 ---
 
@@ -163,8 +175,6 @@ Navigate to `http://localhost:8501` in your browser.
 - **Contract Analyzer Page** *(Staff mode only)*: Select indexed contracts or upload arbitrary documents for instant 14-field extraction with verified source citations and CSV export.
 - **Knowledge Insights Page** *(Staff mode only)*: Inspect query telemetry, gap clusters, suggested content actions, document utilization, and download CSV reports.
 
-> *Note: UI screenshots can be captured and reviewed in `docs/ui-reference/`.*
-
 ---
 
 ## Command-Line Scripts
@@ -210,12 +220,19 @@ Navigate to `http://localhost:8501` in your browser.
   ```bash
   python eval/run_eval.py --pause 6.0
   ```
+- **Run the held-out questions** (scored separately, see below):
+  ```bash
+  python eval/run_heldout.py
+  ```
 
 ---
 
 ## Evaluation & Benchmark Suite
 
-DocMind features an automated evaluation harness and benchmark suite (`eval/`) assessing accuracy, citation precision, access control isolation, multi-turn query rewriting, and refusal robustness across **38 test items**:
+DocMind features an automated evaluation harness and benchmark suite (`eval/`) assessing accuracy, citation precision, access control isolation, multi-turn query rewriting, and refusal robustness across **38 development questions**.
+
+> These 38 questions were used while building and tuning the pipeline, so the score below shows that it handles the cases it was tuned on. It is not an estimate of accuracy on new questions.
+
 
 - **Evaluation Methodology**:
   - Uncached `ChatSession` instances ensuring true model responses.
@@ -223,7 +240,7 @@ DocMind features an automated evaluation harness and benchmark suite (`eval/`) a
   - Rate limiting with 6-second inter-query pause and automatic retry on transient upstream 503 errors.
   - Multi-dimensional scoring: found status verification, expected factual substring matching, forbidden string rejection, citation precision, top-1 retrieved source verification, and staff-only document isolation in client mode.
 
-### Headline Accuracy by Category
+### Development set (run 24 November 2026)
 
 | Category | Description | Questions | Passed | Failed | Errors | Pass Rate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -238,17 +255,23 @@ DocMind features an automated evaluation harness and benchmark suite (`eval/`) a
 Detailed answers transcript: [`eval/results/answers.md`](eval/results/answers.md)  
 Comprehensive report with retrieval score sensitivity sweep (0.55 – 0.75): [`eval/RESULTS.md`](eval/RESULTS.md)
 
+### Held-out set
+
+[`eval/questions_heldout.json`](eval/questions_heldout.json) has 35 further questions written after the threshold, prompts and chunking were fixed, and committed before being run. **They have not been run against the live model yet, so there is no score.**
+
 ---
 
 ## Running Tests
 
-Run the offline pytest test suite (160 tests, 0 real API calls):
+Run the offline pytest test suite (209 tests, no real API calls, no `.env` needed):
 
 ```bash
 python -m pytest
 ```
 
 Non-loopback socket network connections are automatically blocked during testing via an autouse fixture to guarantee complete offline execution.
+
+CI runs the suite on Linux and Windows. `.gitattributes` keeps the sample documents byte-identical on both, because the pre-built index records their SHA-256.
 
 ---
 
@@ -266,6 +289,16 @@ Set `KESTREL_API_KEY` (created in Kestrel) and `KESTREL_BASE_URL` in `.env`. Wit
 - Output tokens include Gemini thinking tokens.
 - The Gemini API returns no token count for embeddings, so those are estimated (about 4 characters per token) and marked `estimated`.
 - Checked with offline tests and a local run of the RAG pipeline against a stand-in Gemini endpoint. Not yet run against the live Gemini API.
+
+---
+
+## Limitations
+
+- The corpus is eight fictional documents (97 chunks). Nothing here measures behaviour on a large or messy document set.
+- Evaluation scoring is string based: it checks expected facts, citations and forbidden strings, not overall answer quality.
+- The held-out questions use the same documents and were written by the same author as the pipeline.
+- The Staff/Client switch is a demo control, not authentication.
+- Answers depend on the Gemini API; quotas and model availability apply.
 
 ---
 
